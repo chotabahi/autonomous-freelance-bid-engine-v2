@@ -1,0 +1,455 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: Freelance Bid Engine API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: bids
+    description: Bid and proposal operations
+  - name: logs
+    description: Trace log operations
+  - name: profile
+    description: Developer profile operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /bids:
+    get:
+      operationId: listBids
+      tags: [bids]
+      summary: List all bids in the outbox
+      responses:
+        "200":
+          description: List of bids
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Bid"
+    post:
+      operationId: orchestrateBid
+      tags: [bids]
+      summary: Run the 3-agent pipeline on a job post
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JobInput"
+      responses:
+        "200":
+          description: Agent pipeline result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AgentResult"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /bids/{id}:
+    get:
+      operationId: getBid
+      tags: [bids]
+      summary: Get a single bid by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Bid details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Bid"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteBid
+      tags: [bids]
+      summary: Delete a bid
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+
+  /bids/stats:
+    get:
+      operationId: getBidStats
+      tags: [bids]
+      summary: Dashboard stats for bids
+      responses:
+        "200":
+          description: Aggregated bid statistics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BidStats"
+
+  /logs:
+    get:
+      operationId: listLogs
+      tags: [logs]
+      summary: List trace logs
+      responses:
+        "200":
+          description: List of trace log entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TraceLog"
+
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get the developer skill profile
+      responses:
+        "200":
+          description: Developer profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperProfile"
+    put:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update the developer skill profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeveloperProfile"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    JobInput:
+      type: object
+      properties:
+        title:
+          type: string
+          description: Job post title
+        description:
+          type: string
+          description: Full job description text
+        declaredBudget:
+          type: number
+          description: Budget declared in the job post
+        clientHistoricSpend:
+          type: number
+          description: Total historical spend by the client on the platform
+        clientRating:
+          type: number
+          description: Average feedback rating given by the client (0-5)
+        clientStatus:
+          type: string
+          description: Verification status of client (e.g. Verified, Unverified)
+        requiredSkills:
+          type: array
+          items:
+            type: string
+          description: List of required skills from the job post
+        clientReviewsText:
+          type: string
+          description: Raw historical client reviews or feedback text for Gemini behavioral audit
+      required:
+        - title
+        - description
+        - declaredBudget
+        - clientHistoricSpend
+        - requiredSkills
+
+    AgentResult:
+      type: object
+      properties:
+        agentDecision:
+          type: string
+          description: "EXECUTE_BID_PIPELINE or REJECT_AND_LOG"
+        matchScore:
+          type: number
+          description: Percentage match between job requirements and developer skills
+        riskClassification:
+          type: string
+          description: "LOW_RISK or CRITICAL_CONTRADICTION_SUPPRESSED"
+        proposalStatus:
+          type: ["string", "null"]
+          description: Status of the generated proposal
+        proposal:
+          type: ["string", "null"]
+          description: The generated proposal text
+        reason:
+          type: ["string", "null"]
+          description: Reason for rejection if applicable
+        bidId:
+          type: ["integer", "null"]
+          description: ID of the saved bid if created
+        behavioralRiskLevel:
+          type: ["string", "null"]
+          description: "Gemini behavioral audit result: LOW, MEDIUM, or CRITICAL"
+        behavioralSummary:
+          type: ["string", "null"]
+          description: Gemini-generated summary of client behavioral risk
+        extractedSignals:
+          type: object
+          description: Signals extracted by the Intake Agent
+          properties:
+            jobType:
+              type: string
+            urgency:
+              type: string
+            keyRequirements:
+              type: array
+              items:
+                type: string
+            matchedSkills:
+              type: array
+              items:
+                type: string
+            missingSkills:
+              type: array
+              items:
+                type: string
+          required:
+            - jobType
+            - urgency
+            - keyRequirements
+            - matchedSkills
+            - missingSkills
+      required:
+        - agentDecision
+        - matchScore
+        - riskClassification
+        - extractedSignals
+
+    Bid:
+      type: object
+      properties:
+        id:
+          type: integer
+        jobTitle:
+          type: string
+        matchScore:
+          type: number
+        proposal:
+          type: string
+        riskClassification:
+          type: string
+        agentDecision:
+          type: string
+        jobDescription:
+          type: string
+        requiredSkills:
+          type: string
+        declaredBudget:
+          type: number
+        clientHistoricSpend:
+          type: number
+        behavioralRiskLevel:
+          type: string
+        behavioralSummary:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - jobTitle
+        - matchScore
+        - proposal
+        - riskClassification
+        - agentDecision
+        - jobDescription
+        - requiredSkills
+        - declaredBudget
+        - clientHistoricSpend
+        - behavioralRiskLevel
+        - behavioralSummary
+        - createdAt
+
+    BidStats:
+      type: object
+      properties:
+        total:
+          type: integer
+        executed:
+          type: integer
+        rejected:
+          type: integer
+        averageMatchScore:
+          type: number
+        lowRisk:
+          type: integer
+        criticalContradiction:
+          type: integer
+      required:
+        - total
+        - executed
+        - rejected
+        - averageMatchScore
+        - lowRisk
+        - criticalContradiction
+
+    TraceLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        agentComponent:
+          type: string
+        operationExecuted:
+          type: string
+        systemMessage:
+          type: string
+        statusCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - agentComponent
+        - operationExecuted
+        - systemMessage
+        - statusCode
+        - createdAt
+
+    DeveloperProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        frameworks:
+          type: array
+          items:
+            type: string
+        dataLayers:
+          type: array
+          items:
+            type: string
+        aiExperience:
+          type: array
+          items:
+            type: string
+        minHourlyRate:
+          type: number
+        currency:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - skills
+        - frameworks
+        - dataLayers
+        - aiExperience
+        - minHourlyRate
+        - currency
+        - updatedAt
+
+    ProfileInput:
+      type: object
+      properties:
+        name:
+          type: string
+        skills:
+          type: array
+          items:
+            type: string
+        frameworks:
+          type: array
+          items:
+            type: string
+        dataLayers:
+          type: array
+          items:
+            type: string
+        aiExperience:
+          type: array
+          items:
+            type: string
+        minHourlyRate:
+          type: number
+        currency:
+          type: string
+      required:
+        - name
+        - skills
+        - frameworks
+        - dataLayers
+        - aiExperience
+        - minHourlyRate
+        - currency
+
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
