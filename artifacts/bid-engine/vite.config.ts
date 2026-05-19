@@ -15,12 +15,18 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
+    {
+      name: "strip-crossorigin",
+      transformIndexHtml(html) {
+        return html.replace(/\s+crossorigin/g, "");
+      },
+    },
   ],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
     },
-    dedupe: ["react", "react-dom"],
+    dedupe: ["react", "react-dom", "@tanstack/react-query"],
   },
   root: path.resolve(import.meta.dirname),
   build: {

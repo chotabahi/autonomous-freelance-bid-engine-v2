@@ -63,6 +63,8 @@ pnpm run db:push
 
 ## 4. Deploy to Cloud Run
 
+Uses your repo **Dockerfile** (API + web UI). Builds once with `gcloud builds submit`, then deploys the image. The new revision gets **100% traffic** automatically (Console: “Serve this revision immediately”).
+
 ```powershell
 .\deploy\deploy-cloud-run.ps1
 ```
@@ -70,8 +72,10 @@ pnpm run db:push
 Or manually:
 
 ```powershell
+$IMAGE = "us-central1-docker.pkg.dev/aiseekho-challenge-1/cloud-run/bid-engine-api:latest"
+gcloud builds submit . --tag $IMAGE --region us-central1
 gcloud run deploy bid-engine-api `
-  --source . `
+  --image $IMAGE `
   --region us-central1 `
   --allow-unauthenticated `
   --env-vars-file deploy/env.yaml `
@@ -79,6 +83,8 @@ gcloud run deploy bid-engine-api `
   --memory 1Gi `
   --port 8080
 ```
+
+To deploy **without** sending traffic to the new revision yet, add `--no-traffic` to `gcloud run deploy`, then migrate traffic in the Console or with `gcloud run services update-traffic`.
 
 ## 5. Verify
 
