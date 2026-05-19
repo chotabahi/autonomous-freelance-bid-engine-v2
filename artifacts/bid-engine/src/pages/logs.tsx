@@ -1,4 +1,5 @@
 import { useListLogs, getListLogsQueryKey } from "@workspace/api-client-react";
+import { asLogs } from "@/lib/api-data";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,7 +22,8 @@ const AGENT_COLORS: Record<string, string> = {
 };
 
 export default function Logs() {
-  const { data: logs, isLoading } = useListLogs({ query: { queryKey: getListLogsQueryKey() } });
+  const { data: logsRaw, isLoading, isError } = useListLogs({ query: { queryKey: getListLogsQueryKey() } });
+  const logs = asLogs(logsRaw);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -34,11 +36,17 @@ export default function Logs() {
         </p>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <Card className="rounded-none border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 font-mono text-sm text-destructive">
+            Unable to load audit trail. Check API connectivity and .env.development.
+          </CardContent>
+        </Card>
+      ) : isLoading ? (
         <div className="space-y-2">
           {[...Array(8)].map((_, i) => <Skeleton key={i} className="h-14 w-full bg-muted/20 rounded-none" />)}
         </div>
-      ) : !logs || logs.length === 0 ? (
+      ) : logs.length === 0 ? (
         <Card className="rounded-none border-border/20 bg-muted/5">
           <CardContent className="p-16 flex flex-col items-center gap-3 text-center">
             <Activity className="h-10 w-10 text-muted-foreground/30" />

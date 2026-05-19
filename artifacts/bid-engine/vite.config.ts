@@ -5,6 +5,10 @@ import path from "path";
 
 const port = Number(process.env.PORT || 5000);
 const basePath = process.env.BASE_PATH || "/";
+const apiProxyTarget =
+  process.env.VITE_API_PROXY_TARGET ||
+  process.env.VITE_API_BASE_URL ||
+  "http://localhost:8080";
 
 export default defineConfig({
   base: basePath,
@@ -30,6 +34,13 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+    },
+    proxy: {
+      "/api": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+        secure: true,
+      },
     },
   },
   preview: {

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useGetProfile, useUpdateProfile, getGetProfileQueryKey } from "@workspace/api-client-react";
+import { asProfile } from "@/lib/api-data";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -69,7 +70,8 @@ function TagEditor({
 export default function Profile() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { data: profile, isLoading } = useGetProfile({ query: { queryKey: getGetProfileQueryKey() } });
+  const { data: profileRaw, isLoading, isError } = useGetProfile({ query: { queryKey: getGetProfileQueryKey() } });
+  const profile = asProfile(profileRaw);
   const updateProfile = useUpdateProfile();
 
   const [editing, setEditing] = useState(false);
@@ -153,7 +155,13 @@ export default function Profile() {
         )}
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <Card className="rounded-none border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 font-mono text-sm text-destructive">
+            Unable to load profile. Check API connectivity and .env.development.
+          </CardContent>
+        </Card>
+      ) : isLoading ? (
         <div className="space-y-4">
           {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-24 w-full bg-muted/20 rounded-none" />)}
         </div>
@@ -273,10 +281,10 @@ function SkillSection({ label, items, color }: { label: string; items: string[];
     <div className="space-y-2">
       <div className="text-xs font-mono text-muted-foreground uppercase">{label}</div>
       <div className="flex flex-wrap gap-1.5">
-        {items.map((item) => (
+        {(Array.isArray(items) ? items : []).map((item) => (
           <Badge key={item} variant="outline" className={`text-xs font-mono rounded-none ${color}`}>{item}</Badge>
         ))}
-        {items.length === 0 && <span className="text-xs text-muted-foreground font-mono">None configured</span>}
+        {(!Array.isArray(items) || items.length === 0) && <span className="text-xs text-muted-foreground font-mono">None configured</span>}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useListBids, useDeleteBid, getListBidsQueryKey, getGetBidStatsQueryKey } from "@workspace/api-client-react";
+import { asBids } from "@/lib/api-data";
 import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -18,7 +19,8 @@ const BEHAVIORAL_BADGE: Record<string, string> = {
 };
 
 export default function Outbox() {
-  const { data: bids, isLoading } = useListBids({ query: { queryKey: getListBidsQueryKey() } });
+  const { data: bidsRaw, isLoading, isError } = useListBids({ query: { queryKey: getListBidsQueryKey() } });
+  const bids = asBids(bidsRaw);
   const deleteBid = useDeleteBid();
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -54,11 +56,17 @@ export default function Outbox() {
         </div>
       </div>
 
-      {isLoading ? (
+      {isError ? (
+        <Card className="rounded-none border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 font-mono text-sm text-destructive">
+            Unable to load outbox. Check API connectivity and .env.development.
+          </CardContent>
+        </Card>
+      ) : isLoading ? (
         <div className="space-y-3">
           {[...Array(4)].map((_, i) => <Skeleton key={i} className="h-20 w-full bg-muted/20 rounded-none" />)}
         </div>
-      ) : !bids || bids.length === 0 ? (
+      ) : bids.length === 0 ? (
         <Card className="rounded-none border-border/20 bg-muted/5">
           <CardContent className="p-16 flex flex-col items-center gap-3 text-center">
             <Briefcase className="h-10 w-10 text-muted-foreground/30" />
@@ -89,7 +97,7 @@ export default function Outbox() {
 
                   <div className="flex items-center gap-2 shrink-0 flex-wrap">
                     <Badge variant="outline" className="font-mono text-xs rounded-none">
-                      {bid.matchScore.toFixed(0)}% match
+                      {Number(bid.matchScore ?? 0).toFixed(0)}% match
                     </Badge>
                     <Badge
                       variant={isExecuted ? "default" : "secondary"}
@@ -135,7 +143,7 @@ export default function Outbox() {
                       <div>
                         <span className="text-muted-foreground">Required Skills:</span>
                         <div className="mt-1 flex flex-wrap gap-1">
-                          {bid.requiredSkills.split(", ").filter(Boolean).map((s) => (
+                          {String(bid.requiredSkills ?? "").split(", ").filter(Boolean).map((s) => (
                             <Badge key={s} variant="outline" className="text-xs rounded-none font-mono">{s}</Badge>
                           ))}
                         </div>

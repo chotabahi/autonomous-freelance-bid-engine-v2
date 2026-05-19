@@ -33,6 +33,7 @@ node_modules
 !.env.example
 !**/.env.example
 !artifacts/bid-engine/.env.production
+!artifacts/bid-engine/.env.development
 deploy/env.yaml
 
 # misc

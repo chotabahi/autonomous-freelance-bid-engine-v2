@@ -5,15 +5,16 @@
 
 ---
 
-## Live demo (for judges)
+## Live demo (for judges) — verified May 2026
 
 | Item | URL / command |
 |------|----------------|
-| **Production API** | https://bid-engine-api-887318147960.us-central1.run.app |
-| **Health check** | `GET /api/healthz` → `{"status":"ok"}` |
-| **Run pipeline** | `POST /api/bids` (see sample below) |
+| **Production API (submit this URL)** | **https://bid-engine-api-887318147960.us-central1.run.app** |
+| **Health check** | https://bid-engine-api-887318147960.us-central1.run.app/api/healthz → `{"status":"ok"}` |
+| **Run pipeline** | `POST https://bid-engine-api-887318147960.us-central1.run.app/api/bids` |
 | **GCP project** | `aiseekho-challenge-1` |
-| **Cloud Run service** | `bid-engine-api` (us-central1) |
+| **Cloud Run service** | `bid-engine-api` (`us-central1`, public, `--allow-unauthenticated`) |
+| **Cloud SQL** | `bid-engine-pg` / database `bid_engine` |
 
 ### Quick verify (copy-paste)
 
@@ -64,7 +65,11 @@ curl -X POST https://bid-engine-api-887318147960.us-central1.run.app/api/bids \
 
 - [ ] Push latest commits to `main` (see README → GitHub auth)
 - [ ] Confirm repo is public for evaluators
-- [ ] Add live API URL to hackathon portal submission form
+- [x] **Hackathon portal — paste production API URL:** `https://bid-engine-api-887318147960.us-central1.run.app`
+
+### Web dashboard (local)
+
+- [x] `.env.development` routes dev UI to Cloud Run API (fixes Dashboard/Outbox/Logs/Profile crashes)
 
 ---
 

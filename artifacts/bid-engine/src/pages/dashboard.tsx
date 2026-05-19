@@ -1,4 +1,5 @@
 import { useGetBidStats, getGetBidStatsQueryKey, useListBids, getListBidsQueryKey } from "@workspace/api-client-react";
+import { asBids, asBidStats } from "@/lib/api-data";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,10 +15,12 @@ const BEHAVIORAL_BADGE: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const { data: stats, isLoading: statsLoading } = useGetBidStats({ query: { queryKey: getGetBidStatsQueryKey() } });
-  const { data: bids, isLoading: bidsLoading } = useListBids({ query: { queryKey: getListBidsQueryKey() } });
+  const { data: statsRaw, isLoading: statsLoading, isError: statsError } = useGetBidStats({ query: { queryKey: getGetBidStatsQueryKey() } });
+  const { data: bidsRaw, isLoading: bidsLoading, isError: bidsError } = useListBids({ query: { queryKey: getListBidsQueryKey() } });
 
-  const recentBids = bids?.slice(0, 5) || [];
+  const stats = asBidStats(statsRaw);
+  const recentBids = asBids(bidsRaw).slice(0, 5);
+  const apiError = statsError || bidsError;
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -38,6 +41,14 @@ export default function Dashboard() {
         </Link>
       </div>
 
+      {apiError ? (
+        <Card className="rounded-none border-destructive/40 bg-destructive/5">
+          <CardContent className="p-4 font-mono text-sm text-destructive">
+            Unable to load dashboard data. Ensure the API is running and VITE_API_BASE_URL is set (see .env.development).
+          </CardContent>
+        </Card>
+      ) : null}
+
       {statsLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
           {[...Array(6)].map((_, i) => (
@@ -49,7 +60,7 @@ export default function Dashboard() {
           <StatCard title="Total Analysed" value={stats.total} icon={Activity} />
           <StatCard title="Executed Bids" value={stats.executed} icon={Target} valueColor="text-primary" />
           <StatCard title="Rejected" value={stats.rejected} icon={XCircle} valueColor="text-muted-foreground" />
-          <StatCard title="Avg Match Score" value={`${stats.averageMatchScore.toFixed(0)}%`} icon={Zap} />
+          <StatCard title="Avg Match Score" value={`${Number(stats.averageMatchScore ?? 0).toFixed(0)}%`} icon={Zap} />
           <StatCard title="Low Risk" value={stats.lowRisk} icon={ShieldCheck} valueColor="text-emerald-500" />
           <StatCard title="Critical Risk" value={stats.criticalContradiction} icon={AlertTriangle} valueColor="text-destructive" />
         </div>
@@ -88,7 +99,7 @@ export default function Dashboard() {
                         </div>
                         <div className="flex items-center gap-2 flex-wrap">
                           <Badge variant="outline" className="font-mono bg-background rounded-none text-xs">
-                            Match: {bid.matchScore.toFixed(0)}%
+                            Match: {Number(bid.matchScore ?? 0).toFixed(0)}%
                           </Badge>
                           <Badge variant={bid.agentDecision === "EXECUTE_BID_PIPELINE" ? "default" : "secondary"} className="font-mono text-xs rounded-none">
                             {bid.agentDecision === "EXECUTE_BID_PIPELINE" ? "EXECUTE" : "REJECT"}
