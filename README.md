@@ -12,6 +12,29 @@
 | **Lead Developer** | Muhammad Faheem Khan |
 | **Track** | Challenge 1 — Autonomous Content-to-Action Agent |
 | **Submission Type** | Full-Stack Multi-Agent System with Mobile Companion |
+| **Live API (judges)** | https://bid-engine-api-887318147960.us-central1.run.app |
+| **GitHub** | https://github.com/chotabahi/autonomous-freelance-bid-engine-v2 |
+| **Submission guide** | [SUBMISSION.md](./SUBMISSION.md) |
+
+---
+
+## Live production API
+
+The backend is deployed on **Google Cloud Run** (project `aiseekho-challenge-1`, region `us-central1`).
+
+| Endpoint | URL |
+|----------|-----|
+| Base | https://bid-engine-api-887318147960.us-central1.run.app |
+| Health | `GET /api/healthz` |
+| Run pipeline | `POST /api/bids` |
+| List bids | `GET /api/bids` |
+| Trace logs | `GET /api/logs` |
+
+```bash
+curl https://bid-engine-api-887318147960.us-central1.run.app/api/healthz
+```
+
+Web and mobile clients are configured to use this URL in production (see `artifacts/bid-engine/.env.production` and `artifacts/bid-engine-mobile/constants/api.ts`).
 
 ---
 
@@ -88,7 +111,8 @@ The system does not assist the freelancer — it acts on their behalf, with full
 | **AI — Behavioral Audit** | **Vertex AI · Gemini 2.5 Flash** (`@google/genai`) |
 | **AI — Proposal Generation** | **Vertex AI · GPT-4.1** (via OpenAI-compatible endpoint) |
 | **Monorepo** | pnpm workspaces, esbuild |
-| **Deployment** | Local pnpm monorepo (designed and iterated in Google Antigravity IDE) |
+| **Deployment** | Google Cloud Run + Cloud SQL PostgreSQL (`aiseekho-challenge-1`) |
+| **IDE** | Google Antigravity IDE (agent context in `.agents/`) |
 
 ### Vertex AI Integration
 
@@ -368,17 +392,51 @@ pnpm run typecheck
 pnpm --filter @workspace/api-spec run codegen
 ```
 
-### Quick Start (Evaluator)
+### Quick start (evaluators — live API, no local setup)
 
 ```bash
-git clone <repo-url> && cd Google-Ai-Seekho-Challenge-1
+# Health
+curl https://bid-engine-api-887318147960.us-central1.run.app/api/healthz
+
+# Run 4-agent pipeline
+curl -X POST https://bid-engine-api-887318147960.us-central1.run.app/api/bids \
+  -H "Content-Type: application/json" \
+  -d '{"title":"Smoke Test","description":"Evaluator check","declaredBudget":2000,"clientHistoricSpend":1800,"clientRating":4.5,"requiredSkills":["C#","PostgreSQL"],"clientReviewsText":"Good client."}'
+```
+
+Full checklist: [SUBMISSION.md](./SUBMISSION.md)
+
+### Quick start (local development)
+
+```bash
+git clone https://github.com/chotabahi/autonomous-freelance-bid-engine-v2.git
+cd autonomous-freelance-bid-engine-v2
 cp .env.example .env        # Fill in API keys
-pnpm install                # Install dependencies
-pnpm run db:push            # Create database tables
+pnpm install
+pnpm run check              # typecheck + antigravity + build
 pnpm run dev:api            # Terminal 1 — API on :8080
 pnpm run dev:web            # Terminal 2 — Web UI on :5000
-pnpm run test:antigravity   # Terminal 3 — Verify environment
 ```
+
+### Cloud redeploy
+
+See [deploy/GCP-DEPLOY.md](./deploy/GCP-DEPLOY.md) and `.\deploy\deploy-cloud-run.ps1`.
+
+### GitHub push (team maintainers)
+
+If `git push` fails with **403**, Git is using the wrong account. Fix:
+
+```powershell
+# Option A — sign in with GitHub CLI as chotabahi
+gh auth login
+gh auth setup-git
+git push origin main
+
+# Option B — one-time push with Personal Access Token (repo scope)
+git push https://chotabahi:<YOUR_TOKEN>@github.com/chotabahi/autonomous-freelance-bid-engine-v2.git main
+```
+
+Never commit `.env` or `deploy/env.yaml`. Revoke any token shared in chat immediately.
 
 ---
 
