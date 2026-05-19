@@ -7,7 +7,11 @@ import profileRouter from "./profile";
 const router: IRouter = Router();
 
 router.get("/", (_req, res) => {
-  res.json({ message: "Freelance Bid Engine API is running. Check /healthz for status." });
+  res.json({
+    message: "Freelance Bid Engine API is running.",
+    health: "/api/healthz",
+    docs: "See repository README.md",
+  });
 });
 
 router.use(healthRouter);
