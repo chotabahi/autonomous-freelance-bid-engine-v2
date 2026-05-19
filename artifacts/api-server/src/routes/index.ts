@@ -6,6 +6,10 @@ import profileRouter from "./profile";
 
 const router: IRouter = Router();
 
+router.get("/", (_req, res) => {
+  res.json({ message: "Freelance Bid Engine API is running. Check /healthz for status." });
+});
+
 router.use(healthRouter);
 router.use(bidsRouter);
 router.use(logsRouter);

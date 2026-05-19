@@ -1,29 +1,26 @@
-# Use Node.js 24 as the base image
-FROM node:24-slim
+# Bid Engine API — Google Cloud Run
+FROM node:24-bookworm-slim AS builder
 
-# Enable pnpm via corepack
-ENV PNPM_HOME="/pnpm"
-ENV PATH="$PNPM_HOME:$PATH"
-RUN corepack enable
+RUN corepack enable && corepack prepare pnpm@9.15.9 --activate
 
-# Set the working directory
 WORKDIR /app
 
-# Copy the entire monorepo into the container
-COPY . .
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml tsconfig.base.json tsconfig.json ./
+COPY lib ./lib
+COPY artifacts/api-server ./artifacts/api-server
 
-# Install dependencies (respecting the workspace structure)
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter @workspace/api-server...
+RUN pnpm --filter @workspace/api-server run build
 
-# Build all workspace packages (including api-server, db, etc.)
-RUN pnpm run build
+FROM node:24-bookworm-slim AS runner
 
-# Set production environment
+WORKDIR /app
+
 ENV NODE_ENV=production
 
-# Cloud Run defaults to port 8080, but can be overridden
-ENV PORT=8080
+# Bundled dist + pino worker chunks from esbuild
+COPY --from=builder /app/artifacts/api-server/dist ./dist
+
 EXPOSE 8080
 
-# Start the compiled API server bundle
-CMD ["node", "--enable-source-maps", "./artifacts/api-server/dist/index.mjs"]
+CMD ["node", "--enable-source-maps", "./dist/index.mjs"]
