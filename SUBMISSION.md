@@ -67,25 +67,35 @@ curl -X POST https://bid-engine-api-887318147960.us-central1.run.app/api/bids \
 - [ ] Confirm repo is public for evaluators
 - [x] **Hackathon portal — paste production API URL:** `https://bid-engine-api-887318147960.us-central1.run.app`
 
-### Web dashboard (local)
+### Full app on Cloud (judges — no local setup)
 
-- [x] `.env.development` routes dev UI to Cloud Run API (fixes Dashboard/Outbox/Logs/Profile crashes)
+Open in a browser (dashboard + API + Cloud SQL on one host):
+
+**https://bid-engine-api-887318147960.us-central1.run.app**
+
+| Page | Path |
+|------|------|
+| Dashboard | `/` |
+| Submit job | `/submit` |
+| Outbox | `/outbox` |
+| Audit trail | `/logs` |
+| Profile | `/profile` |
+
+Redeploy after code changes: `.\deploy\deploy-cloud-run.ps1` — see [deploy/GCP-DEPLOY.md](./deploy/GCP-DEPLOY.md).
 
 ---
 
-## Local setup (optional)
+## Local setup (developers only — not required for judging)
 
 ```bash
 git clone https://github.com/chotabahi/autonomous-freelance-bid-engine-v2.git
 cd autonomous-freelance-bid-engine-v2
-cp .env.example .env          # Add your API keys
+cp .env.example .env
 pnpm install
-pnpm run db:push            # Local PostgreSQL only
-pnpm run dev:api            # :8080
-pnpm run dev:web            # :5000
+pnpm run db:push            # requires local PostgreSQL
+pnpm run dev:api
+pnpm run dev:web
 ```
-
-Cloud redeploy: see [deploy/GCP-DEPLOY.md](./deploy/GCP-DEPLOY.md).
 
 ---
 

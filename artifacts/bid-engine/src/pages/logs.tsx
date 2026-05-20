@@ -39,7 +39,7 @@ export default function Logs() {
       {isError ? (
         <Card className="rounded-none border-destructive/40 bg-destructive/5">
           <CardContent className="p-4 font-mono text-sm text-destructive">
-            Unable to load audit trail. Check API connectivity and .env.development.
+            Unable to load audit trail. Check the Cloud Run API is reachable (GET /api/healthz).
           </CardContent>
         </Card>
       ) : isLoading ? (

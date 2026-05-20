@@ -44,7 +44,7 @@ export default function Dashboard() {
       {apiError ? (
         <Card className="rounded-none border-destructive/40 bg-destructive/5">
           <CardContent className="p-4 font-mono text-sm text-destructive">
-            Unable to load dashboard data. Ensure the API is running and VITE_API_BASE_URL is set (see .env.development).
+            Unable to load dashboard data. Check the Cloud Run service is up: GET /api/healthz on your production URL.
           </CardContent>
         </Card>
       ) : null}
